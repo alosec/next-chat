@@ -1,18 +1,10 @@
 'use client'
 
-import { AssistantRuntimeProvider, useLocalRuntime } from '@assistant-ui/react'
 import { ChatInterface } from '@/components/chat/ChatInterface'
 
-export default function ChatPage() {
-  const runtime = useLocalRuntime({
-    adapters: {
-      speech: false, // Disable speech for now
-    },
-  })
+// Force dynamic rendering
+export const dynamic = 'force-dynamic'
 
-  return (
-    <AssistantRuntimeProvider runtime={runtime}>
-      <ChatInterface />
-    </AssistantRuntimeProvider>
-  )
+export default function ChatPage() {
+  return <ChatInterface />
 }

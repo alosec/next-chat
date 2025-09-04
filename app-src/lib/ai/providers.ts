@@ -1,14 +1,14 @@
-import { openai } from '@ai-sdk/openai'
+import { createOpenAI } from '@ai-sdk/openai'
 
 export const providers = {
-  openai: openai({
-    apiKey: process.env.OPENAI_API_KEY,
+  openai: createOpenAI({
+    apiKey: process.env.OPENAI_API_KEY || '',
   }),
 }
 
 export function getModel(modelId: string) {
   // Default model mapping
-  const modelMap: Record<string, any> = {
+  const modelMap: Record<string, ReturnType<typeof providers.openai>> = {
     'gpt-4': providers.openai('gpt-4-turbo-preview'),
     'gpt-3.5-turbo': providers.openai('gpt-3.5-turbo'),
     'gpt-4o': providers.openai('gpt-4o'),

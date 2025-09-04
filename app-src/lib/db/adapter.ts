@@ -90,7 +90,7 @@ export class DatabaseAdapter {
 
   async updateConversation(id: string, updates: Partial<Omit<Conversation, 'id' | 'user_id' | 'created_at'>>): Promise<Conversation | null> {
     const fields = ['updated_at = CURRENT_TIMESTAMP']
-    const values: any[] = []
+    const values: unknown[] = []
     
     Object.entries(updates).forEach(([key, value]) => {
       if (key !== 'updated_at') {

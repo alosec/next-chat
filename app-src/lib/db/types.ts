@@ -12,12 +12,21 @@ export interface Conversation {
   updated_at: string;
 }
 
+export interface MessagePart {
+  type: 'text' | 'tool-call' | 'tool-result';
+  text?: string;
+  toolCallId?: string;
+  toolName?: string;
+  args?: Record<string, unknown>;
+  result?: unknown;
+}
+
 export interface Message {
   id: string;
   conversation_id: string;
   role: 'user' | 'assistant' | 'system' | 'tool';
   content: string;
-  parts?: any;
+  parts?: MessagePart[];
   created_at: string;
 }
 
@@ -36,8 +45,8 @@ export interface ToolExecution {
   id: string;
   message_id: string;
   tool_name: string;
-  input: any;
-  output: any;
-  status: string;
+  input: Record<string, unknown>;
+  output: Record<string, unknown>;
+  status: 'pending' | 'success' | 'error';
   created_at: string;
 }

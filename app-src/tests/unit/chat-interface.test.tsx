@@ -3,38 +3,48 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ChatInterface } from '@/components/chat/ChatInterface'
 
-// Mock @assistant-ui/react
-vi.mock('@assistant-ui/react', () => ({
-  ThreadPrimitive: {
-    Root: ({ children }: { children: React.ReactNode }) => <div data-testid="thread-root">{children}</div>,
-    Viewport: ({ children }: { children: React.ReactNode }) => <div data-testid="thread-viewport">{children}</div>,
-    Messages: () => <div data-testid="thread-messages">Messages</div>,
-  },
-  ComposerPrimitive: {
-    Root: ({ children, className }: { children: React.ReactNode; className?: string }) => (
-      <div data-testid="composer-root" className={className}>{children}</div>
-    ),
-    Input: ({ className, placeholder, ...props }: any) => (
-      <input data-testid="message-input" className={className} placeholder={placeholder} {...props} />
-    ),
-    Send: ({ children, className, ...props }: any) => (
-      <button data-testid="send-button" className={className} {...props}>{children}</button>
-    ),
-  },
-  useAssistantRuntime: vi.fn(() => ({
+// Mock the useChat hook
+vi.mock('@/lib/hooks/useChat', () => ({
+  useChat: vi.fn(() => ({
     messages: [],
-    isRunning: false,
-    append: vi.fn(),
+    isLoading: false,
+    error: null,
+    sendMessage: vi.fn(),
+    clearMessages: vi.fn(),
+    retry: vi.fn(),
+    stop: vi.fn(),
   })),
-  useThread: vi.fn(() => ({
-    messages: [],
-    isRunning: false,
-  })),
-  useThreadComposer: vi.fn(() => ({
-    value: '',
-    setValue: vi.fn(),
-    send: vi.fn(),
-  })),
+}))
+
+// Mock child components
+vi.mock('@/components/chat/MessageList', () => ({
+  MessageList: ({ messages }: { messages: any[] }) => (
+    <div data-testid="message-list">
+      {messages.length} messages
+    </div>
+  ),
+}))
+
+vi.mock('@/components/chat/MessageInput', () => ({
+  MessageInput: ({ onSend }: { onSend: (message: string) => void }) => (
+    <div data-testid="message-input">
+      <input data-testid="input-field" />
+      <button 
+        data-testid="send-button" 
+        onClick={() => onSend('test message')}
+      >
+        Send
+      </button>
+    </div>
+  ),
+}))
+
+vi.mock('@/components/ui/Button', () => ({
+  Button: ({ children, onClick, ...props }: any) => (
+    <button onClick={onClick} {...props}>
+      {children}
+    </button>
+  ),
 }))
 
 describe('ChatInterface', () => {
@@ -46,12 +56,6 @@ describe('ChatInterface', () => {
     render(<ChatInterface />)
     
     expect(screen.getByTestId('chat-interface')).toBeInTheDocument()
-    expect(screen.getByTestId('thread-root')).toBeInTheDocument()
-    expect(screen.getByTestId('thread-viewport')).toBeInTheDocument() 
-    expect(screen.getByTestId('thread-messages')).toBeInTheDocument()
-    expect(screen.getByTestId('composer-root')).toBeInTheDocument()
-    expect(screen.getByTestId('message-input')).toBeInTheDocument()
-    expect(screen.getByTestId('send-button')).toBeInTheDocument()
   })
 
   it('should display model selector', () => {
@@ -59,10 +63,55 @@ describe('ChatInterface', () => {
     
     const modelSelector = screen.getByRole('combobox')
     expect(modelSelector).toBeInTheDocument()
-    expect(modelSelector).toHaveValue('gpt-4')
+    
+    // Check for GPT-4 option
+    expect(screen.getByDisplayValue('GPT-4')).toBeInTheDocument()
   })
 
-  it('should handle model selection', async () => {
+  it('should render message list', () => {
+    render(<ChatInterface />)
+    
+    expect(screen.getByTestId('message-list')).toBeInTheDocument()
+  })
+
+  it('should render message input', () => {
+    render(<ChatInterface />)
+    
+    expect(screen.getByTestId('message-input')).toBeInTheDocument()
+  })
+
+  it('should have sidebar toggle', () => {
+    render(<ChatInterface />)
+    
+    const sidebarToggle = screen.getByLabelText('Toggle sidebar')
+    expect(sidebarToggle).toBeInTheDocument()
+  })
+
+  it('should have clear chat button', () => {
+    render(<ChatInterface />)
+    
+    const clearButton = screen.getByText('Clear Chat')
+    expect(clearButton).toBeInTheDocument()
+  })
+
+  it('should show loading state', async () => {
+    const mockUseChat = vi.mocked(require('@/lib/hooks/useChat').useChat)
+    mockUseChat.mockReturnValue({
+      messages: [],
+      isLoading: true,
+      error: null,
+      sendMessage: vi.fn(),
+      clearMessages: vi.fn(),
+      retry: vi.fn(),
+      stop: vi.fn(),
+    })
+
+    render(<ChatInterface />)
+    
+    expect(screen.getByText('Stop')).toBeInTheDocument()
+  })
+
+  it('should handle model change', async () => {
     const user = userEvent.setup()
     render(<ChatInterface />)
     
@@ -72,58 +121,30 @@ describe('ChatInterface', () => {
     expect(modelSelector).toHaveValue('gpt-3.5-turbo')
   })
 
-  it('should render header with logo and controls', () => {
-    render(<ChatInterface />)
+  it('should handle clear chat with confirmation', async () => {
+    const user = userEvent.setup()
+    const mockClearMessages = vi.fn()
+    const mockUseChat = vi.mocked(require('@/lib/hooks/useChat').useChat)
     
-    expect(screen.getByText('AI Chat')).toBeInTheDocument()
-    expect(screen.getByText('🤖')).toBeInTheDocument()
-    expect(screen.getByLabelText('Settings')).toBeInTheDocument()
-    expect(screen.getByLabelText('Toggle theme')).toBeInTheDocument()
-    expect(screen.getByLabelText('Profile')).toBeInTheDocument()
-  })
+    mockUseChat.mockReturnValue({
+      messages: [{ id: '1', role: 'user', content: 'test', createdAt: new Date() }],
+      isLoading: false,
+      error: null,
+      sendMessage: vi.fn(),
+      clearMessages: mockClearMessages,
+      retry: vi.fn(),
+      stop: vi.fn(),
+    })
 
-  it('should render sidebar', () => {
-    render(<ChatInterface />)
-    
-    expect(screen.getByText('Conversations')).toBeInTheDocument()
-    expect(screen.getByText('Coming soon...')).toBeInTheDocument()
-  })
+    // Mock window.confirm
+    vi.stubGlobal('confirm', vi.fn(() => true))
 
-  it('should render message input with placeholder', () => {
     render(<ChatInterface />)
     
-    const input = screen.getByPlaceholderText('Type a message...')
-    expect(input).toBeInTheDocument()
-  })
-
-  it('should render send button', () => {
-    render(<ChatInterface />)
+    const clearButton = screen.getByText('Clear Chat')
+    await user.click(clearButton)
     
-    const sendButton = screen.getByRole('button', { name: 'Send' })
-    expect(sendButton).toBeInTheDocument()
-  })
-
-  it('should be accessible', () => {
-    render(<ChatInterface />)
-    
-    const input = screen.getByTestId('message-input')
-    const sendButton = screen.getByTestId('send-button')
-    const modelSelector = screen.getByRole('combobox')
-    
-    expect(input).toBeInTheDocument()
-    expect(sendButton).toBeInTheDocument()
-    expect(modelSelector).toBeInTheDocument()
-    
-    // Check ARIA labels
-    expect(screen.getByLabelText('Settings')).toBeInTheDocument()
-    expect(screen.getByLabelText('Toggle theme')).toBeInTheDocument()
-    expect(screen.getByLabelText('Profile')).toBeInTheDocument()
-  })
-
-  it('should use assistant runtime', () => {
-    render(<ChatInterface />)
-    
-    // Component should render successfully with useAssistantRuntime
-    expect(screen.getByTestId('chat-interface')).toBeInTheDocument()
+    expect(window.confirm).toHaveBeenCalledWith('Are you sure you want to clear all messages?')
+    expect(mockClearMessages).toHaveBeenCalled()
   })
 })
