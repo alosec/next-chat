@@ -5,6 +5,7 @@ import { POST } from '@/app/api/chat/route'
 // Mock the AI SDK
 vi.mock('ai', () => ({
   streamText: vi.fn(),
+  tool: vi.fn((config) => config), // Mock the tool function to return the config
 }))
 
 // Mock the database
@@ -61,6 +62,7 @@ describe('/api/chat POST', () => {
     expect(streamText).toHaveBeenCalledWith({
       model: expect.any(Object),
       messages: [{ role: 'user', content: 'Hello' }],
+      tools: expect.any(Object),
       onFinish: expect.any(Function),
     })
   })

@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { render, screen, cleanup } from '@testing-library/react'
 import { MessageList } from '@/components/chat/MessageList'
 import type { ChatMessage } from '@/lib/hooks/useChat'
 
@@ -18,8 +18,14 @@ vi.mock('@/components/ui/Card', () => ({
 }))
 
 describe('MessageList', () => {
+  let messageIdCounter = 0
+
+  afterEach(() => {
+    cleanup()
+  })
+
   const createMessage = (overrides: Partial<ChatMessage> = {}): ChatMessage => ({
-    id: `msg-${Date.now()}`,
+    id: `msg-${++messageIdCounter}`,
     role: 'user',
     content: 'Test message',
     createdAt: new Date('2023-01-01T12:00:00Z'),
@@ -27,11 +33,12 @@ describe('MessageList', () => {
   })
 
   it('renders empty state when no messages', () => {
-    render(<MessageList messages={[]} />)
+    const { container } = render(<MessageList messages={[]} />)
     
-    // Should render the container but no messages
-    const container = document.querySelector('[class*="messageList"]')
-    expect(container).toBeInTheDocument()
+    // Should render the empty state
+    const emptyState = container.querySelector('[class*="emptyState"]')
+    expect(emptyState).toBeInTheDocument()
+    expect(screen.getByText('Start a conversation')).toBeInTheDocument()
   })
 
   it('renders user messages correctly', () => {
@@ -42,7 +49,7 @@ describe('MessageList', () => {
     render(<MessageList messages={messages} />)
     
     expect(screen.getByText('Hello, how are you?')).toBeInTheDocument()
-    expect(screen.getByText('12:00')).toBeInTheDocument() // Time formatting
+    expect(screen.getByText('12:00 PM')).toBeInTheDocument() // Time formatting
   })
 
   it('renders assistant messages correctly', () => {
@@ -77,11 +84,11 @@ describe('MessageList', () => {
       createMessage({ 
         role: 'assistant',
         content: 'Let me calculate that for you.',
-        tools: [{
-          name: 'calculator',
-          input: { expression: '2+2' },
+        toolInvocations: [{
+          toolName: 'calculator',
+          args: { expression: '2+2' },
           result: 4,
-          status: 'success' as const,
+          state: 'result' as const,
         }]
       }),
     ]
@@ -94,6 +101,7 @@ describe('MessageList', () => {
   })
 
   it('renders multiple messages in order', () => {
+    messageIdCounter = 0 // Reset counter for this test
     const messages = [
       createMessage({ content: 'First message', createdAt: new Date('2023-01-01T12:00:00Z') }),
       createMessage({ role: 'assistant', content: 'Second message', createdAt: new Date('2023-01-01T12:01:00Z') }),

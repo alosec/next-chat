@@ -2,7 +2,7 @@ import { streamText } from 'ai'
 import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { getModel, calculateCost } from '@/lib/ai/providers'
-// import { tools } from '@/lib/ai/tools' // Temporarily disabled due to type issues
+import { tools } from '@/lib/ai/tools'
 import { DatabaseAdapter } from '@/lib/db/adapter'
 
 const chatRequestSchema = z.object({
@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
       const result = streamText({
         model: aiModel,
         messages,
-        // tools, // Temporarily disabled due to type issues
+        tools,
         onFinish: async ({ usage, toolCalls }) => {
           try {
             // Log usage to database
