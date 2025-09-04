@@ -1,0 +1,58 @@
+.toolCard {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-md);
+  margin: var(--spacing-sm) 0;
+  font-size: var(--font-size-sm);
+}
+
+.toolHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin-bottom: var(--spacing-sm);
+}
+
+.toolIcon {
+  font-size: var(--font-size-lg);
+}
+
+.toolResult {
+  background: rgba(0, 0, 0, 0.05);
+  border-radius: var(--radius-sm);
+  padding: var(--spacing-sm);
+  font-family: monospace;
+  font-size: var(--font-size-xs);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.toolPending {
+  color: var(--color-text-secondary);
+  font-style: italic;
+}
+
+.toolError {
+  background: rgba(220, 53, 69, 0.1);
+  color: var(--color-error);
+  border-left: 3px solid var(--color-error);
+}
+
+.toolSuccess {
+  border-left: 3px solid var(--color-success);
+}
+
+.toolTime {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  margin-top: var(--spacing-xs);
+}
+
+@media (prefers-color-scheme: dark) {
+  .toolResult {
+    background: rgba(255, 255, 255, 0.05);
+  }
+}
