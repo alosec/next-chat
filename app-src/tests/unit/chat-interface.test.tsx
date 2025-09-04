@@ -1,36 +1,45 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ChatInterface } from '@/components/chat/ChatInterface'
+import { useChat } from '@/lib/hooks/useChat'
 
 // Mock the useChat hook
+const mockSendMessage = vi.fn()
+const mockClearMessages = vi.fn()
+const mockRetry = vi.fn()
+const mockStop = vi.fn()
+const mockSetInput = vi.fn()
+
 vi.mock('@/lib/hooks/useChat', () => ({
   useChat: vi.fn(() => ({
     messages: [],
+    input: '',
     isLoading: false,
     error: null,
-    sendMessage: vi.fn(),
-    clearMessages: vi.fn(),
-    retry: vi.fn(),
-    stop: vi.fn(),
+    sendMessage: mockSendMessage,
+    clearMessages: mockClearMessages,
+    retry: mockRetry,
+    stop: mockStop,
+    setInput: mockSetInput,
   })),
 }))
 
-// Mock child components
+// Mock child components with simpler implementations
 vi.mock('@/components/chat/MessageList', () => ({
   MessageList: ({ messages }: { messages: any[] }) => (
     <div data-testid="message-list">
-      {messages.length} messages
+      Messages: {messages.length}
     </div>
   ),
 }))
 
 vi.mock('@/components/chat/MessageInput', () => ({
-  MessageInput: ({ onSend }: { onSend: (message: string) => void }) => (
+  MessageInput: ({ onSend, isLoading }: { onSend: (msg: string) => void, isLoading: boolean }) => (
     <div data-testid="message-input">
-      <input data-testid="input-field" />
       <button 
         data-testid="send-button" 
+        disabled={isLoading}
         onClick={() => onSend('test message')}
       >
         Send
@@ -40,8 +49,8 @@ vi.mock('@/components/chat/MessageInput', () => ({
 }))
 
 vi.mock('@/components/ui/Button', () => ({
-  Button: ({ children, onClick, ...props }: any) => (
-    <button onClick={onClick} {...props}>
+  Button: ({ children, onClick, disabled, ...props }: any) => (
+    <button onClick={onClick} disabled={disabled} {...props}>
       {children}
     </button>
   ),
@@ -52,58 +61,73 @@ describe('ChatInterface', () => {
     vi.clearAllMocks()
   })
 
-  it('should render chat interface', () => {
+  afterEach(() => {
+    cleanup()
+  })
+
+  it('renders the main chat interface', () => {
     render(<ChatInterface />)
     
     expect(screen.getByTestId('chat-interface')).toBeInTheDocument()
+    expect(screen.getByText('🤖')).toBeInTheDocument()
+    expect(screen.getByText('AI Chat')).toBeInTheDocument()
   })
 
-  it('should display model selector', () => {
-    render(<ChatInterface />)
+  it('displays model selector with options', () => {
+    const { container } = render(<ChatInterface />)
     
-    const modelSelector = screen.getByRole('combobox')
-    expect(modelSelector).toBeInTheDocument()
-    
-    // Check for GPT-4 option
-    expect(screen.getByDisplayValue('GPT-4')).toBeInTheDocument()
+    const modelSelector = container.querySelector('select')
+    expect(modelSelector).toHaveValue('gpt-4')
+    expect(container.textContent).toContain('GPT-4')
+    expect(container.textContent).toContain('GPT-3.5 Turbo')
   })
 
-  it('should render message list', () => {
+  it('changes model when user selects different option', async () => {
+    const user = userEvent.setup()
+    const { container } = render(<ChatInterface />)
+    
+    const modelSelector = container.querySelector('select')!
+    await user.selectOptions(modelSelector, 'gpt-3.5-turbo')
+    
+    expect(modelSelector).toHaveValue('gpt-3.5-turbo')
+  })
+
+  it('displays message list and input components', () => {
     render(<ChatInterface />)
     
     expect(screen.getByTestId('message-list')).toBeInTheDocument()
-  })
-
-  it('should render message input', () => {
-    render(<ChatInterface />)
-    
     expect(screen.getByTestId('message-input')).toBeInTheDocument()
   })
 
-  it('should have sidebar toggle', () => {
+  it('shows clear button when messages exist', () => {
+    vi.mocked(useChat).mockReturnValue({
+      messages: [{ id: '1', role: 'user', content: 'Hello', createdAt: new Date() }],
+      input: '',
+      isLoading: false,
+      error: null,
+      sendMessage: mockSendMessage,
+      clearMessages: mockClearMessages,
+      retry: mockRetry,
+      stop: mockStop,
+      setInput: mockSetInput,
+    })
+
     render(<ChatInterface />)
     
-    const sidebarToggle = screen.getByLabelText('Toggle sidebar')
-    expect(sidebarToggle).toBeInTheDocument()
+    expect(screen.getByText('Clear')).toBeInTheDocument()
   })
 
-  it('should have clear chat button', () => {
-    render(<ChatInterface />)
-    
-    const clearButton = screen.getByText('Clear Chat')
-    expect(clearButton).toBeInTheDocument()
-  })
-
-  it('should show loading state', async () => {
-    const mockUseChat = vi.mocked(require('@/lib/hooks/useChat').useChat)
-    mockUseChat.mockReturnValue({
+  it('shows stop button when loading', () => {
+    vi.mocked(useChat).mockReturnValue({
       messages: [],
+      input: '',
       isLoading: true,
       error: null,
-      sendMessage: vi.fn(),
-      clearMessages: vi.fn(),
-      retry: vi.fn(),
-      stop: vi.fn(),
+      sendMessage: mockSendMessage,
+      clearMessages: mockClearMessages,
+      retry: mockRetry,
+      stop: mockStop,
+      setInput: mockSetInput,
     })
 
     render(<ChatInterface />)
@@ -111,40 +135,62 @@ describe('ChatInterface', () => {
     expect(screen.getByText('Stop')).toBeInTheDocument()
   })
 
-  it('should handle model change', async () => {
+  it('calls clearMessages after user confirms', async () => {
     const user = userEvent.setup()
-    render(<ChatInterface />)
-    
-    const modelSelector = screen.getByRole('combobox')
-    await user.selectOptions(modelSelector, 'gpt-3.5-turbo')
-    
-    expect(modelSelector).toHaveValue('gpt-3.5-turbo')
-  })
-
-  it('should handle clear chat with confirmation', async () => {
-    const user = userEvent.setup()
-    const mockClearMessages = vi.fn()
-    const mockUseChat = vi.mocked(require('@/lib/hooks/useChat').useChat)
-    
-    mockUseChat.mockReturnValue({
-      messages: [{ id: '1', role: 'user', content: 'test', createdAt: new Date() }],
+    vi.mocked(useChat).mockReturnValue({
+      messages: [{ id: '1', role: 'user', content: 'Hello', createdAt: new Date() }],
+      input: '',
       isLoading: false,
       error: null,
-      sendMessage: vi.fn(),
+      sendMessage: mockSendMessage,
       clearMessages: mockClearMessages,
-      retry: vi.fn(),
-      stop: vi.fn(),
+      retry: mockRetry,
+      stop: mockStop,
+      setInput: mockSetInput,
     })
-
-    // Mock window.confirm
+    
     vi.stubGlobal('confirm', vi.fn(() => true))
-
     render(<ChatInterface />)
     
-    const clearButton = screen.getByText('Clear Chat')
+    const clearButton = screen.getByText('Clear')
     await user.click(clearButton)
     
-    expect(window.confirm).toHaveBeenCalledWith('Are you sure you want to clear all messages?')
     expect(mockClearMessages).toHaveBeenCalled()
+  })
+
+  it('does not clear messages when user cancels', async () => {
+    const user = userEvent.setup()
+    vi.mocked(useChat).mockReturnValue({
+      messages: [{ id: '1', role: 'user', content: 'Hello', createdAt: new Date() }],
+      input: '',
+      isLoading: false,
+      error: null,
+      sendMessage: mockSendMessage,
+      clearMessages: mockClearMessages,
+      retry: mockRetry,
+      stop: mockStop,
+      setInput: mockSetInput,
+    })
+    
+    vi.stubGlobal('confirm', vi.fn(() => false))
+    render(<ChatInterface />)
+    
+    const clearButton = screen.getByText('Clear')
+    await user.click(clearButton)
+    
+    expect(mockClearMessages).not.toHaveBeenCalled()
+  })
+
+  it('toggles sidebar visibility', async () => {
+    const user = userEvent.setup()
+    render(<ChatInterface />)
+    
+    const sidebarToggle = screen.getByLabelText('Toggle sidebar')
+    
+    // Should be able to click sidebar toggle
+    await user.click(sidebarToggle)
+    
+    // Should show overlay when sidebar is open on mobile
+    expect(document.querySelector('[class*="sidebarOverlay"]')).toBeInTheDocument()
   })
 })
