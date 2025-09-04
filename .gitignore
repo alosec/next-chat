@@ -64,3 +64,8 @@ next-env.d.ts
 
 # Local development
 .turbo
+
+# Reference source repositories
+reference/ai-sdk-source/
+reference/assistant-ui-source/
+reference/nextjs-source/
