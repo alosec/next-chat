@@ -13,25 +13,25 @@ test.describe('AI Chat Application', () => {
     await page.goto('/chat')
     
     // Check if main elements are present
-    await expect(page.locator('text=AI Chat')).toBeVisible()
-    await expect(page.locator('select')).toBeVisible() // Model selector
-    await expect(page.locator('input[placeholder*="Type a message"]')).toBeVisible()
-    await expect(page.locator('button:has-text("Send")')).toBeVisible()
+    await expect(page.locator('[data-testid="chat-interface"]')).toContainText('AI Chat')
+    await expect(page.getByRole('combobox')).toBeVisible() // Model selector
+    await expect(page.getByRole('textbox', { name: 'Message input' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Send message' })).toBeVisible()
   })
 
   test('should show dummy response when no API key', async ({ page }) => {
     await page.goto('/chat')
     
     // Type a message
-    const messageInput = page.locator('input[placeholder*="Type a message"]')
+    const messageInput = page.getByRole('textbox', { name: 'Message input' })
     await messageInput.fill('Hello, can you help me?')
     
     // Click send
-    const sendButton = page.locator('button:has-text("Send")')
+    const sendButton = page.getByRole('button', { name: 'Send message' })
     await sendButton.click()
     
     // Should see dummy response
-    await expect(page.locator('text=Message received! Plug in an API key to start chatting.')).toBeVisible({
+    await expect(page.getByText('Message received! Please configure your OpenAI API key')).toBeVisible({
       timeout: 10000
     })
   })
@@ -72,7 +72,7 @@ test.describe('AI Chat Application', () => {
   test('should handle keyboard shortcuts', async ({ page }) => {
     await page.goto('/chat')
     
-    const messageInput = page.locator('input[placeholder*="Type a message"]')
+    const messageInput = page.getByRole('textbox', { name: 'Message input' })
     await messageInput.fill('Test message')
     
     // Press Enter to send
@@ -90,9 +90,9 @@ test.describe('AI Chat Application', () => {
     await page.goto('/chat')
     
     // Interface should still be accessible
-    await expect(page.locator('text=AI Chat')).toBeVisible()
-    await expect(page.locator('input[placeholder*="Type a message"]')).toBeVisible()
-    await expect(page.locator('button:has-text("Send")')).toBeVisible()
+    await expect(page.locator('[data-testid="chat-interface"]')).toContainText('AI Chat')
+    await expect(page.getByRole('textbox', { name: 'Message input' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Send message' })).toBeVisible()
     
     // Sidebar might be hidden or collapsed on mobile
     // but conversations title should still be findable
@@ -102,7 +102,7 @@ test.describe('AI Chat Application', () => {
   test('should handle empty message gracefully', async ({ page }) => {
     await page.goto('/chat')
     
-    const sendButton = page.locator('button:has-text("Send")')
+    const sendButton = page.getByRole('button', { name: 'Send message' })
     
     // Send button should be disabled when input is empty
     await expect(sendButton).toBeDisabled()
@@ -111,8 +111,8 @@ test.describe('AI Chat Application', () => {
   test('should display message after typing', async ({ page }) => {
     await page.goto('/chat')
     
-    const messageInput = page.locator('input[placeholder*="Type a message"]')
-    const sendButton = page.locator('button:has-text("Send")')
+    const messageInput = page.getByRole('textbox', { name: 'Message input' })
+    const sendButton = page.getByRole('button', { name: 'Send message' })
     
     // Initially disabled
     await expect(sendButton).toBeDisabled()
@@ -142,14 +142,14 @@ test.describe('AI Chat Application', () => {
       })
     })
     
-    const messageInput = page.locator('input[placeholder*="Type a message"]')
+    const messageInput = page.getByRole('textbox', { name: 'Message input' })
     await messageInput.fill('Test error handling')
     
-    const sendButton = page.locator('button:has-text("Send")')
+    const sendButton = page.getByRole('button', { name: 'Send message' })
     await sendButton.click()
     
     // Should handle error gracefully - exact behavior depends on implementation
     // At minimum, the app should not crash
-    await expect(page.locator('text=AI Chat')).toBeVisible()
+    await expect(page.locator('[data-testid="chat-interface"]')).toContainText('AI Chat')
   })
 })
