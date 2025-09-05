@@ -30,6 +30,17 @@ export class ClaudeStreamConverter {
     return new ReadableStream({
       async start(controller) {
         try {
+          if (!this.client || typeof this.client.convertMessagesToClaudeFormat !== 'function') {
+            controller.enqueue(encoder.encode('data: ' + JSON.stringify({
+              content: 'Error: Claude API client is not properly initialized',
+              role: 'system',
+              createdAt: new Date().toISOString()
+            }) + '\n\n'))
+            controller.enqueue(encoder.encode('data: [DONE]\n\n'))
+            controller.close()
+            return
+          }
+          
           const userMessage = this.client.convertMessagesToClaudeFormat(messages)
           
           if (!userMessage) {
@@ -151,6 +162,14 @@ export class ClaudeStreamConverter {
     createdAt: string
   }> {
     try {
+      if (!this.client || typeof this.client.convertMessagesToClaudeFormat !== 'function') {
+        return {
+          content: 'Error: Claude API client is not properly initialized',
+          role: 'system',
+          createdAt: new Date().toISOString()
+        }
+      }
+      
       const userMessage = this.client.convertMessagesToClaudeFormat(messages)
       
       if (!userMessage) {
@@ -205,6 +224,32 @@ export function createClaudeStreamResponse(
     flags?: string[]
   } = {}
 ): Response {
+  if (!client) {
+    const encoder = new TextEncoder()
+    const errorStream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(encoder.encode('data: ' + JSON.stringify({
+          content: 'Error: Claude API client is not available',
+          role: 'system',
+          createdAt: new Date().toISOString()
+        }) + '\n\n'))
+        controller.enqueue(encoder.encode('data: [DONE]\n\n'))
+        controller.close()
+      }
+    })
+    
+    return new Response(errorStream, {
+      headers: {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache',
+        'Connection': 'keep-alive',
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+      }
+    })
+  }
+  
   const converter = new ClaudeStreamConverter(client)
   const stream = converter.createStream(messages, options)
 

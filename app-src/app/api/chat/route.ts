@@ -100,6 +100,11 @@ async function handleClaudeApiRequest(
     return createErrorStream(new Error('Claude API service is not available. Please ensure the claude-api server is running.'))
   }
 
+  // Validate claudeApiClient
+  if (!claudeApiClient) {
+    return createErrorStream(new Error('Claude API client is not properly initialized. Please check your configuration.'))
+  }
+
   // Initialize database for logging
   const db = new DatabaseAdapter()
   await db.init()
