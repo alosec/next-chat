@@ -28,6 +28,7 @@
 .headerCenter {
   display: flex;
   align-items: center;
+  gap: var(--spacing-sm);
 }
 
 .headerRight {
@@ -259,6 +260,34 @@
 
 .container {
   animation: fadeIn 0.3s ease-out;
+}
+
+/* Provider indicator styles */
+.providerIndicator {
+  display: flex;
+  align-items: center;
+}
+
+.claudeIndicator,
+.openaiIndicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.claudeIndicator {
+  background: linear-gradient(135deg, #8b5cf6, #a855f7);
+  color: white;
+}
+
+.openaiIndicator {
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: white;
 }
 
 /* Focus styles for accessibility */

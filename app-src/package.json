@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --hostname 137.184.11.182",
+    "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -13,6 +13,7 @@
     "test:e2e-ui": "playwright test --ui"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^2.0.12",
     "@ai-sdk/openai": "^2.0.23",
     "@assistant-ui/react": "^0.10.47",
     "ai": "^5.0.30",

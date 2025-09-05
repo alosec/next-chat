@@ -1,21 +1,36 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/Button'
 import { MessageList } from './MessageList'
 import { MessageInput } from './MessageInput'
 import { useChat } from '@/lib/hooks/useChat'
+import { availableModels, getAvailableModelsWithStatus, type ProviderModel } from '@/lib/ai/providers'
 import styles from './ChatInterface.module.css'
-
-const models = [
-  { id: 'gpt-4', name: 'GPT-4' },
-  { id: 'gpt-3.5-turbo', name: 'GPT-3.5 Turbo' },
-  { id: 'gpt-4o', name: 'GPT-4o' },
-]
 
 export function ChatInterface() {
   const [selectedModel, setSelectedModel] = useState('gpt-4')
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [models, setModels] = useState<ProviderModel[]>(availableModels)
+  const [isLoadingModels, setIsLoadingModels] = useState(true)
+  
+  // Load model availability on component mount
+  useEffect(() => {
+    const loadModels = async () => {
+      try {
+        const modelsWithStatus = await getAvailableModelsWithStatus()
+        setModels(modelsWithStatus)
+      } catch (error) {
+        console.error('Failed to load model status:', error)
+        // Use default models if loading fails
+        setModels(availableModels.map(model => ({ ...model, available: false })))
+      } finally {
+        setIsLoadingModels(false)
+      }
+    }
+    
+    loadModels()
+  }, [])
   
   const {
     messages,
@@ -65,14 +80,60 @@ export function ChatInterface() {
             className={styles.modelSelector}
             value={selectedModel}
             onChange={(e) => setSelectedModel(e.target.value)}
-            disabled={isLoading}
+            disabled={isLoading || isLoadingModels}
+            title={isLoadingModels ? 'Loading models...' : 'Select AI model'}
           >
-            {models.map((model) => (
-              <option key={model.id} value={model.id}>
-                {model.name}
-              </option>
-            ))}
+            {isLoadingModels ? (
+              <option value="">Loading models...</option>
+            ) : (
+              <>
+                {/* Group OpenAI models */}
+                <optgroup label="OpenAI">
+                  {models
+                    .filter(model => model.provider === 'openai')
+                    .map((model) => (
+                      <option 
+                        key={model.id} 
+                        value={model.id}
+                        disabled={model.available === false}
+                        title={model.available === false ? 'Model not available - check API key configuration' : model.description}
+                      >
+                        {model.name} {model.available === false ? '(unavailable)' : ''}
+                      </option>
+                    ))}
+                </optgroup>
+                
+                {/* Group Claude API models */}
+                <optgroup label="Claude Code">
+                  {models
+                    .filter(model => model.provider === 'claude-api')
+                    .map((model) => (
+                      <option 
+                        key={model.id} 
+                        value={model.id}
+                        disabled={model.available === false}
+                        title={model.available === false ? 'Claude API not available - ensure claude-api server is running' : model.description}
+                      >
+                        {model.name} {model.available === false ? '(unavailable)' : ''}
+                      </option>
+                    ))}
+                </optgroup>
+              </>
+            )}
           </select>
+          
+          {/* Provider indicator */}
+          <div className={styles.providerIndicator}>
+            {selectedModel.startsWith('claude-code-') ? (
+              <span className={styles.claudeIndicator} title="Using Claude Code via local API">
+                🔗 Claude Code
+              </span>
+            ) : (
+              <span className={styles.openaiIndicator} title="Using OpenAI API">
+                ⚡ OpenAI
+              </span>
+            )}
+          </div>
         </div>
 
         <div className={styles.headerRight}>
